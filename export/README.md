@@ -60,6 +60,7 @@ Ejemplo para exportar historias de usuario:
   "exclude_sprints": "Inactive|Sprint 1|Sprint 2",
   "include_discussions": false,
   "convert_html_to_markdown": false,
+  "output_timestamp_prefix": false,
   "output_file": "BBU_RISE_US.md"
 }
 ```
@@ -75,6 +76,7 @@ Ejemplo para exportar historias de usuario:
 | `include_discussions` | No | Booleano `true` o `false`. Si se omite, se usa `false`. Activa la consulta del historial de discusiones de los elementos que pasan los filtros. |
 | `convert_html_to_markdown` | No | Booleano `true` o `false`. Por defecto `false`. Convierte Description, Acceptance criteria, Comments y Discussion a Markdown con `markdownify`. |
 | `filters` | No | Lista de criterios por nombre interno de campo. Todos deben cumplirse (AND). Ausente o `[]` desactiva estos criterios. |
+| `output_timestamp_prefix` | No | Booleano `true` o `false`; por defecto `false`. Agrega la fecha y hora local al iniciar la exportacion como prefijo `AAMMDD_HHMM_` al nombre, conservando la carpeta. Ejemplo: `261201_1455_BBU_RISE_US.md`. El mismo nombre dentro del mismo minuto se sobrescribe. |
 
 Usa booleanos JSON sin comillas y evita comas finales o comentarios en el archivo.
 

@@ -1,0 +1,13 @@
+{
+  "organization": "NABusinessTechnology",
+  "project": "BBU RISE",
+  "work_item_type": "Task",
+  "title_filter": "(?i).*\\bDesign\\b.*",
+  "include_discussions": true,
+  "convert_html_to_markdown": true,
+  "exclude_sprints": "Inactive",
+  "filters": [
+    {"field": "Custom.ProgressPercentage", "operator": "eq", "value": 100}
+  ],
+  "output_file": "BBU_RISE_Design_Tasks_All_100.md"
+}

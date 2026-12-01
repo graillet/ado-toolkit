@@ -1,0 +1,10 @@
+{
+  "organization": "NABusinessTechnology",
+  "project": "BBU RISE",
+  "work_item_type": "User Story",
+  "include_discussions": false,
+  "convert_html_to_markdown": true,
+  "exclude_sprints": "Sprint Inactive",
+  "filters": [],
+  "output_file": "BBU_RISE_RISE_All_US.md"
+}

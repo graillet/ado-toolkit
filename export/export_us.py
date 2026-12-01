@@ -571,7 +571,14 @@ def export_work_items(args):
     excluded_sprints = parse_excluded_sprints(config.get("exclude_sprints", ""))
     included_sprints = parse_sprints(config.get("include_sprints", ""), "include_sprints")
     filters = validate_filters(config.get("filters", []))
+    output_timestamp_prefix = config.get("output_timestamp_prefix", False)
+    if not isinstance(output_timestamp_prefix, bool):
+        raise ValueError("output_timestamp_prefix must be a boolean (true or false).")
     output_file = Path(config["output_file"])
+    if output_timestamp_prefix:
+        output_file = output_file.with_name(
+            datetime.now().strftime("%y%m%d_%H%M_") + output_file.name
+        )
     if not output_file.is_absolute():
         output_file = Path(__file__).with_name("out") / output_file
     output_file.parent.mkdir(parents=True, exist_ok=True)
