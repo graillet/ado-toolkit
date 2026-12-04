@@ -1,0 +1,12 @@
+{
+  "organization": "NABusinessTechnology",
+  "project": "Ivy XPress Acceleration",
+  "include_discussions": false,
+  "convert_html_to_markdown": true,
+  "exclude_sprints": "",
+  "filters": [
+    {"field": "System.WorkItemType", "operator": "eq", "value": "User Story"},
+    {"field": "System.Id", "operator": "eq", "value": 12345}
+  ],
+  "output_file": "BBU_RISE_Xpress_By_ID.md"
+}

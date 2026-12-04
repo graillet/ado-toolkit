@@ -1,11 +1,16 @@
 {
   "organization": "NABusinessTechnology",
   "project": "BBU RISE",
-  "work_item_type": "Task",
   "title_filter": "(?i).*\\bDesign\\b.*",
   "include_discussions": false,
   "convert_html_to_markdown": true,
   "exclude_sprints": "Inactive",
   "output_timestamp_prefix": true,
+  "filters": [
+    {"field": "System.WorkItemType", "operator": "eq", "value": "Task"}
+  ],
+  "filters": [
+    {"field": "System.WorkItemType", "operator": "eq", "value": "Task"}
+  ],
   "output_file": "BBU_RISE_Design_Tasks_All.md"
 }

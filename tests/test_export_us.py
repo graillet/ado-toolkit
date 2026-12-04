@@ -13,6 +13,33 @@ spec.loader.exec_module(export)
 
 
 class ExportTests(unittest.TestCase):
+    def test_type_selection_uses_only_generic_filters(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            config_path = Path(folder) / "config.json"
+            config = dict(organization="org", project="project", output_file=str(Path(folder) / "report.md"))
+            items = [
+                {"id": index, "fields": {"System.WorkItemType": kind, "System.Title": kind}}
+                for index, kind in enumerate(["User Story", "Task", "Bug"], start=1)
+            ]
+            for rules, expected in [
+                ([], ["User Story", "Task", "Bug"]),
+                ([dict(field="System.WorkItemType", operator="eq", value="Task")], ["Task"]),
+                ([dict(field="System.WorkItemType", operator="in", value=["User Story", "Bug"])], ["User Story", "Bug"]),
+            ]:
+                with self.subTest(rules=rules):
+                    config["filters"] = rules
+                    config_path.write_text(json.dumps(config), encoding="utf-8")
+                    loaded = export.load_config(config_path)
+                    with patch.object(export, "load_config", return_value=loaded), \
+                         patch.object(export, "get_az_command", return_value="az"), \
+                         patch.object(export, "fetch_work_item_ids", return_value=[1, 2, 3]) as query, \
+                         patch.object(export, "fetch_work_items", return_value=items), \
+                         patch.object(export, "build_output_item", wraps=export.build_output_item) as build:
+                        export.export_work_items(export.build_parser().parse_args([]))
+                    query.assert_called_once_with("az", "https://dev.azure.com/org", "project")
+                    self.assertEqual([call.args[2]["fields"]["System.WorkItemType"] for call in build.call_args_list], expected)
+
     def test_output_destination_respects_absolute_and_relative_paths(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
@@ -23,7 +50,7 @@ class ExportTests(unittest.TestCase):
                 (str(root / "external" / "report.md"), root / "external" / "report.md"),
             ]:
                 with self.subTest(configured=configured):
-                    config = dict(organization="org", project="project", work_item_type="Task", output_file=configured)
+                    config = dict(organization="org", project="project", output_file=configured)
                     with patch.object(export, "__file__", str(root / "export" / "export_us.py")), \
                          patch.object(export, "load_config", return_value=config), \
                          patch.object(export, "get_az_command", return_value="az"), \
@@ -137,7 +164,7 @@ class ExportTests(unittest.TestCase):
                    [dict(field="X", operator="exists", case_sensitive="false")],
                    [dict(field="X", operator="exists", typo=True)]]
         for filters in invalid:
-            config = dict(organization="org", project="project", work_item_type="Task",
+            config = dict(organization="org", project="project",
                           output_file="test.md", filters=filters)
             with self.subTest(filters=filters), patch("sys.argv", ["export_us.py"]), \
                  patch.object(export, "load_config", return_value=config), \
@@ -148,7 +175,7 @@ class ExportTests(unittest.TestCase):
                 mkdir.assert_not_called()
 
     def test_generic_filters_combine_with_title_and_sprints_before_discussions(self):
-        config = dict(organization="org", project="project", work_item_type="Task",
+        config = dict(organization="org", project="project",
                       output_file="test.md", title_filter="Design", include_sprints="Sprint 1|Sprint 2",
                       exclude_sprints="Sprint 2", include_discussions=True,
                       filters=[dict(field="System.State", operator="in", value=["Active", "New"]),
@@ -217,7 +244,7 @@ class ExportTests(unittest.TestCase):
 
     def test_html_conversion_config_is_applied_and_validated_before_requests(self):
         for option in [None, False, True, "true", 1]:
-            config = dict(organization="org", project="project", work_item_type="Task",
+            config = dict(organization="org", project="project",
                           output_file="test.md")
             if option is not None:
                 config["convert_html_to_markdown"] = option
@@ -253,7 +280,7 @@ class ExportTests(unittest.TestCase):
         ]
         # Old configurations cannot disable the new always-on behavior.
         for legacy_mode in [None, False, True]:
-            config = dict(organization="org", project="project", work_item_type="Task",
+            config = dict(organization="org", project="project",
                           output_file="test.md")
             if legacy_mode is not None:
                 config["include_all_fields"] = legacy_mode
@@ -340,7 +367,7 @@ class ExportTests(unittest.TestCase):
             export.parse_excluded_sprints(["Sprint 1"])
 
     def test_excluded_sprints_are_not_exported_or_fetched_for_discussion(self):
-        config = dict(organization="org", project="project", work_item_type="Task",
+        config = dict(organization="org", project="project",
                       output_file="test.md", exclude_sprints="Sprint 1|Sprint 2",
                       include_discussions=True)
         items = [
@@ -373,11 +400,12 @@ class ExportTests(unittest.TestCase):
             request_file = Path(command[command.index("--in-file") + 1])
             request_files.append(request_file)
             query = json.loads(request_file.read_text(encoding="utf-8"))["query"]
+            self.assertNotIn("[System.WorkItemType]", query)
             last_id = int(re.search(r"\[System.Id\] > (\d+)", query)[1])
             return {"workItems": [{"id": i} for i in ids if i > last_id][:1000]}
 
         with patch.object(export, "run_az", side_effect=respond) as az:
-            self.assertEqual(export.fetch_work_item_ids("az", "org", "project", "Task"), ids)
+            self.assertEqual(export.fetch_work_item_ids("az", "org", "project"), ids)
         self.assertEqual(az.call_count, 11)
         self.assertTrue(all(not path.exists() for path in request_files))
 
@@ -390,13 +418,13 @@ class ExportTests(unittest.TestCase):
 
         with patch.object(export, "run_az", side_effect=fail):
             with self.assertRaisesRegex(RuntimeError, "Request failed"):
-                export.fetch_work_item_ids("az", "org", "project", "Task")
+                export.fetch_work_item_ids("az", "org", "project")
         self.assertFalse(request_files[0].exists())
 
     def test_non_advancing_page_is_rejected(self):
         with patch.object(export, "run_az", return_value={"workItems": [{"id": 0}]}):
             with self.assertRaisesRegex(RuntimeError, "non-advancing"):
-                export.fetch_work_item_ids("az", "org", "project", "Task")
+                export.fetch_work_item_ids("az", "org", "project")
 
     def test_discussion_paginates_over_updates_without_comments(self):
         comment = {"fields": {"System.History": {"newValue": "Later comment"}}}
@@ -422,7 +450,7 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(export.fetch_work_items("az", "org", "project", [1, 2]), items)
 
     def test_cli_filter_overrides_config_including_empty_string(self):
-        config = dict(organization="org", project="project", work_item_type="Task",
+        config = dict(organization="org", project="project",
                       output_file="test.md", title_filter="Birdie")
         item = {"id": 1, "fields": {"System.Title": "Other task"}}
         for arguments, included in [([], False), (["--title-filter="], True),

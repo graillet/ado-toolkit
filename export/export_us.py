@@ -36,7 +36,7 @@ def load_config(config_file=CONFIG_FILE):
     with config_file.open(encoding="utf-8") as file:
         config = json.load(file)
 
-    required_fields = ["organization", "project", "work_item_type", "output_file"]
+    required_fields = ["organization", "project", "output_file"]
     missing_fields = [field for field in required_fields if not config.get(field)]
 
     if missing_fields:
@@ -316,7 +316,7 @@ def matches_field_filters(work_item, filters):
     return all(matches_field_filter(fields, rule) for rule in filters)
 
 
-def fetch_work_item_ids(az_command, org_url, project, work_item_type):
+def fetch_work_item_ids(az_command, org_url, project):
     work_item_ids = []
     last_id = 0
 
@@ -326,7 +326,6 @@ def fetch_work_item_ids(az_command, org_url, project, work_item_type):
             "SELECT [System.Id] "
             "FROM WorkItems "
             f"WHERE [System.TeamProject] = '{project}' "
-            f"AND [System.WorkItemType] = '{work_item_type}' "
             f"AND [System.Id] > {last_id} "
             "ORDER BY [System.Id]"
         )
@@ -560,7 +559,6 @@ def export_work_items(args):
     config = load_config()
     organization = config["organization"]
     project = config["project"]
-    work_item_type = config["work_item_type"]
     title_filter = (
         args.title_filter if args.title_filter is not None else config.get("title_filter", "")
     )
@@ -589,13 +587,12 @@ def export_work_items(args):
     LOGGER.info("Destino: organizacion=%s; proyecto=%s.", organization, project)
     LOGGER.info("Se usan las credenciales existentes; este script no solicita credenciales. Si falta sesion, ejecuta az login antes de exportar.")
 
-    LOGGER.info(f"Getting work items of type {work_item_type}...")
+    LOGGER.info("Getting work items for the project...")
 
     work_item_ids = fetch_work_item_ids(
         az_command,
         org_url,
-        project,
-        work_item_type
+        project
     )
     LOGGER.info(f"Exporting {len(work_item_ids)} work items...")
 

@@ -54,9 +54,10 @@ Ejemplo para exportar historias de usuario:
 {
   "organization": "NABusinessTechnology",
   "project": "BBU RISE",
-  "work_item_type": "User Story",
   "title_filter": "",
-  "filters": [],
+  "filters": [
+    {"field": "System.WorkItemType", "operator": "eq", "value": "User Story"}
+  ],
   "exclude_sprints": "Inactive|Sprint 1|Sprint 2",
   "include_discussions": false,
   "convert_html_to_markdown": false,
@@ -69,7 +70,6 @@ Ejemplo para exportar historias de usuario:
 | --- | --- | --- |
 | `organization` | Sí | Nombre de la organización, sin la URL. El script construye `https://dev.azure.com/<organization>`. |
 | `project` | Sí | Nombre del proyecto de Azure DevOps. |
-| `work_item_type` | Sí | Un único tipo de elemento de trabajo por ejecución. |
 | `output_file` | Sí | Nombre o ruta del archivo de salida, preferentemente con extensión `.md`. Una ruta absoluta se respeta; un nombre o ruta relativa se interpreta desde `export/out/`. Las carpetas de destino se crean si no existen. |
 | `title_filter` | No | Expresión regular para buscar en el título, sin distinguir mayúsculas. Ausente o `""` incluye todos los títulos. |
 | `exclude_sprints` | No | Cadena de nombres de sprint separados por `\|`. Ausente o `""` no excluye ninguno. No acepta un arreglo JSON ni `null`. |
@@ -81,6 +81,16 @@ Ejemplo para exportar historias de usuario:
 Usa booleanos JSON sin comillas y evita comas finales o comentarios en el archivo.
 
 ### Filtros genéricos por campo
+
+El tipo de elemento se selecciona exclusivamente en `filters` mediante `System.WorkItemType`. Usa `eq` para un tipo o `in` para varios:
+
+```json
+"filters": [
+  {"field": "System.WorkItemType", "operator": "in", "value": ["User Story", "Task", "Bug"]}
+]
+```
+
+Sin un filtro de tipo se incluyen todos los tipos del proyecto. La consulta inicial descarga los elementos de todos los tipos; los filtros se aplican localmente.
 
 Agrega criterios a `filters` en `config.json`. Por ejemplo, para exportar items activos o nuevos asignados al analista indicado y con progreso igual a cero:
 

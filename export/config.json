@@ -1,14 +1,14 @@
 {
   "organization": "NABusinessTechnology",
   "project": "BBU RISE",
-  "work_item_type": "Task",
   "title_filter": "",
   "include_discussions": true,
   "convert_html_to_markdown": true,
   "exclude_sprints": "",
+  "output_timestamp_prefix": true,
   "filters": [
+    {"field": "System.WorkItemType", "operator": "eq", "value": "Task"},
     {"field": "Custom.Analyst", "operator": "eq", "value": "luis.graillet01@gbsupport.net"}
   ],
-  "output_timestamp_prefix": true,
   "output_file": "BBU_RISE_Tasks_Luis.md"
 }
