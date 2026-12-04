@@ -312,7 +312,10 @@ def matches_field_filter(fields, rule):
 
 
 def matches_field_filters(work_item, filters):
-    fields = work_item.get("fields", {})
+    fields = dict(work_item.get("fields", {}))
+    # Batch responses can omit System.Id from fields while providing top-level id.
+    if "id" in work_item:
+        fields.setdefault("System.Id", work_item["id"])
     return all(matches_field_filter(fields, rule) for rule in filters)
 
 

@@ -13,6 +13,14 @@ spec.loader.exec_module(export)
 
 
 class ExportTests(unittest.TestCase):
+    def test_id_filters_use_batch_top_level_id_without_mutating_fields(self):
+        item = {"id": 113334, "fields": {"System.WorkItemType": "User Story"}}
+        for operator, value, expected in [("eq", 113334, True), ("eq", 1, False), ("in", [1, 113334], True)]:
+            with self.subTest(operator=operator, value=value):
+                rules = [dict(field="System.Id", operator=operator, value=value)]
+                self.assertEqual(export.matches_field_filters(item, rules), expected)
+        self.assertNotIn("System.Id", item["fields"])
+
     def test_type_selection_uses_only_generic_filters(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
